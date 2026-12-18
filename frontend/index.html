@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Placement Analytics System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">PA</div>
+        <div>
+          <h1>Placement Analytics</h1>
+          <p>PostgreSQL Academic DBMS</p>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Main Navigation">
+        <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+        <button class="nav-btn" data-view="analytics">Analytics Reports</button>
+        <div class="nav-section-label">Management</div>
+        <button class="nav-btn" data-view="students">Students</button>
+        <button class="nav-btn" data-view="companies">Companies</button>
+        <button class="nav-btn" data-view="jobs">Job Openings</button>
+        <button class="nav-btn" data-view="applications">Applications</button>
+        <button class="nav-btn" data-view="interviews">Interview Rounds</button>
+        <button class="nav-btn" data-view="offers">Offers</button>
+      </nav>
+
+      <div class="db-status" id="dbStatusBadge">
+        <span class="status-dot"></span>
+        <span>Connecting to PostgreSQL...</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Placement Dashboard</h2>
+          <p id="pageSubtitle" class="muted">Real-time placement metrics queried directly from PostgreSQL</p>
+        </div>
+        <button id="refreshBtn" class="btn btn-secondary">Refresh Data</button>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+
+      <!-- DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view active">
+        <div class="kpi-grid" id="dashboardKpis"></div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Department-wise Placement Rate (%)</h3>
+              <span class="badge">Distinct Placed Students</span>
+            </div>
+            <div id="chartDeptPlacement" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Company-wise Hiring (Accepted vs Total Offers)</h3>
+              <span class="badge">Top Recruiters</span>
+            </div>
+            <div id="chartCompanyHiring" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Salary Distribution (Accepted Offers)</h3>
+              <span class="badge">Package Tiers (LPA)</span>
+            </div>
+            <div id="chartSalaryDist" class="chart-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Application Status Distribution</h3>
+              <span class="badge">Pipeline Breakdown</span>
+            </div>
+            <div id="chartAppStatus" class="chart-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS VIEW -->
+      <section id="view-analytics" class="view">
+        <div id="analyticsSummaryCards" class="kpi-grid"></div>
+
+        <div class="analytics-grid">
+          <div class="card">
+            <div class="card-header"><h3>1 &amp; 10. Department Placement &amp; Average Salary</h3></div>
+            <div class="table-wrap" id="tblAnalyticsDept"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>11. Placements by Graduation Year</h3></div>
+            <div class="table-wrap" id="tblAnalyticsGradYear"></div>
+          </div>
+
+          <div class="card full-span">
+            <div class="card-header"><h3>2 &amp; 12. Company-wise Hiring Statistics</h3></div>
+            <div class="table-wrap" id="tblAnalyticsCompany"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>4. Highest-Paying Companies (Accepted)</h3></div>
+            <div class="table-wrap" id="tblAnalyticsHighestPay"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3>8. Interview Round Success Rate</h3></div>
+            <div class="table-wrap" id="tblAnalyticsInterview"></div>
+          </div>
+
+          <div class="card full-span">
+            <div class="card-header"><h3>9. Most Demanded Student Skills (Job Demand vs Student Supply)</h3></div>
+            <div class="table-wrap" id="tblAnalyticsSkills"></div>
+          </div>
+
+          <div class="card full-span">
+            <div class="card-header"><h3>6. Students with Multiple Offers</h3></div>
+            <div class="table-wrap" id="tblAnalyticsMultiOffer"></div>
+          </div>
+
+          <div class="card full-span">
+            <div class="card-header"><h3>5. Students Without Offers</h3></div>
+            <div class="table-wrap" id="tblAnalyticsUnplaced"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENTS VIEW -->
+      <section id="view-students" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="studentSearch" placeholder="Search USN, name, or email..." />
+            <select id="studentDeptFilter"><option value="">All Departments</option></select>
+            <select id="studentYearFilter">
+              <option value="">All Years</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+            <select id="studentStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Placed">Placed</option>
+              <option value="Unplaced">Unplaced</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="toggleStudentFormBtn">+ Add Student</button>
+        </div>
+
+        <form id="studentForm" class="card form-card hidden">
+          <h3>Register New Student</h3>
+          <div class="form-grid">
+            <input name="usn" placeholder="USN (e.g. NST061)" required />
+            <input name="first_name" placeholder="First Name" required />
+            <input name="last_name" placeholder="Last Name" required />
+            <input name="email" type="email" placeholder="Email" required />
+            <input name="phone" placeholder="Phone (optional)" />
+            <select name="department_id" id="studentFormDept" required></select>
+            <input name="graduation_year" type="number" min="2000" max="2035" value="2027" required />
+            <input name="cgpa" type="number" step="0.01" min="0" max="10" placeholder="CGPA (0-10)" required />
+            <input name="backlogs" type="number" min="0" max="20" value="0" required />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Student</button>
+            <button type="button" class="btn btn-secondary" data-close-form="studentForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblStudents"></div>
+        </div>
+      </section>
+
+      <!-- COMPANIES VIEW -->
+      <section id="view-companies" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="companySearch" placeholder="Search company or location..." />
+            <select id="companyIndustryFilter"><option value="">All Industries</option></select>
+          </div>
+          <button class="btn btn-primary" id="toggleCompanyFormBtn">+ Add Company</button>
+        </div>
+
+        <form id="companyForm" class="card form-card hidden">
+          <h3>Add Recruiting Company</h3>
+          <div class="form-grid">
+            <input name="company_name" placeholder="Company Name" required />
+            <input name="industry" placeholder="Industry (e.g. FinTech)" required />
+            <input name="location" placeholder="Location (e.g. Bengaluru)" required />
+            <input name="company_website" placeholder="Website URL" />
+            <select name="company_size">
+              <option value="Enterprise">Enterprise</option>
+              <option value="Large">Large</option>
+              <option value="Mid-size">Mid-size</option>
+              <option value="Startup">Startup</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Company</button>
+            <button type="button" class="btn btn-secondary" data-close-form="companyForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblCompanies"></div>
+        </div>
+      </section>
+
+      <!-- JOB OPENINGS VIEW -->
+      <section id="view-jobs" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="jobSearch" placeholder="Search job title or company..." />
+            <select id="jobStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="Closed">Closed</option>
+              <option value="On Hold">On Hold</option>
+            </select>
+            <select id="jobTypeFilter">
+              <option value="">All Types</option>
+              <option value="Full-time">Full-time</option>
+              <option value="Internship">Internship</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="toggleJobFormBtn">+ Add Job Opening</button>
+        </div>
+
+        <form id="jobForm" class="card form-card hidden">
+          <h3>Create Job Opening</h3>
+          <div class="form-grid">
+            <select name="company_id" id="jobFormCompany" required></select>
+            <input name="job_title" placeholder="Job Title" required />
+            <input name="job_location" placeholder="Location" />
+            <select name="employment_type">
+              <option value="Full-time">Full-time</option>
+              <option value="Internship">Internship</option>
+              <option value="Part-time">Part-time</option>
+              <option value="Contract">Contract</option>
+            </select>
+            <input name="minimum_cgpa" type="number" step="0.01" min="0" max="10" value="7.0" required />
+            <input name="maximum_backlogs" type="number" min="0" max="10" value="0" required />
+            <input name="package_lpa" type="number" step="0.01" min="0.5" placeholder="Package (LPA)" required />
+            <input name="application_deadline" type="date" />
+            <input name="job_description" placeholder="Role description" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Job Opening</button>
+            <button type="button" class="btn btn-secondary" data-close-form="jobForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblJobs"></div>
+        </div>
+      </section>
+
+      <!-- APPLICATIONS VIEW -->
+      <section id="view-applications" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="appSearch" placeholder="Search USN, student, company, or role..." />
+            <select id="appStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Applied">Applied</option>
+              <option value="Shortlisted">Shortlisted</option>
+              <option value="Selected">Selected</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="toggleAppFormBtn">+ Submit Application</button>
+        </div>
+
+        <form id="appForm" class="card form-card hidden">
+          <h3>Submit Student Application</h3>
+          <div class="form-grid">
+            <select name="student_id" id="appFormStudent" required></select>
+            <select name="job_id" id="appFormJob" required></select>
+            <select name="application_status">
+              <option value="Applied">Applied</option>
+              <option value="Shortlisted">Shortlisted</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Application</button>
+            <button type="button" class="btn btn-secondary" data-close-form="appForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblApplications"></div>
+        </div>
+      </section>
+
+      <!-- INTERVIEW ROUNDS VIEW -->
+      <section id="view-interviews" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="interviewSearch" placeholder="Search student, company, or round..." />
+            <select id="interviewStatusFilter">
+              <option value="">All Results</option>
+              <option value="Pending">Pending</option>
+              <option value="Cleared">Cleared</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="interviewTypeFilter">
+              <option value="">All Round Types</option>
+              <option value="Aptitude">Aptitude</option>
+              <option value="Coding">Coding</option>
+              <option value="Technical">Technical</option>
+              <option value="HR">HR</option>
+              <option value="Group Discussion">Group Discussion</option>
+              <option value="Managerial">Managerial</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="toggleInterviewFormBtn">+ Schedule Round</button>
+        </div>
+
+        <form id="interviewForm" class="card form-card hidden">
+          <h3>Schedule Interview Round</h3>
+          <div class="form-grid">
+            <select name="application_id" id="interviewFormApp" required></select>
+            <input name="round_number" type="number" min="1" value="1" required />
+            <input name="round_name" placeholder="Round Name (e.g. Technical Round 1)" required />
+            <select name="round_type">
+              <option value="Aptitude">Aptitude</option>
+              <option value="Coding">Coding</option>
+              <option value="Technical" selected>Technical</option>
+              <option value="HR">HR</option>
+              <option value="Group Discussion">Group Discussion</option>
+              <option value="Managerial">Managerial</option>
+            </select>
+            <input name="interview_date" type="date" />
+            <select name="round_status">
+              <option value="Pending">Pending</option>
+              <option value="Cleared">Cleared</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <input name="feedback" placeholder="Feedback / notes" />
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Round</button>
+            <button type="button" class="btn btn-secondary" data-close-form="interviewForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblInterviews"></div>
+        </div>
+      </section>
+
+      <!-- OFFERS VIEW -->
+      <section id="view-offers" class="view">
+        <div class="card toolbar-card">
+          <div class="filters">
+            <input type="text" id="offerSearch" placeholder="Search USN, student, company, or role..." />
+            <select id="offerStatusFilter">
+              <option value="">All Offer Statuses</option>
+              <option value="Offered">Offered (Pending)</option>
+              <option value="Accepted">Accepted</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="toggleOfferFormBtn">+ Issue Offer</button>
+        </div>
+
+        <form id="offerForm" class="card form-card hidden">
+          <h3>Issue Placement Offer</h3>
+          <div class="form-grid">
+            <select name="application_id" id="offerFormApp" required></select>
+            <input name="offered_package_lpa" type="number" step="0.01" min="0.5" placeholder="Offered Package (LPA)" required />
+            <input name="offer_date" type="date" />
+            <input name="joining_date" type="date" />
+            <select name="offer_status">
+              <option value="Offered">Offered</option>
+              <option value="Accepted">Accepted</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Issue Offer</button>
+            <button type="button" class="btn btn-secondary" data-close-form="offerForm">Cancel</button>
+          </div>
+        </form>
+
+        <div class="card">
+          <div class="table-wrap" id="tblOffers"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

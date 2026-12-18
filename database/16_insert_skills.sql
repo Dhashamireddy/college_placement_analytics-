@@ -1,3 +1,4 @@
+-- 16. Seed Skills (18 technical and soft skills)
 
 INSERT INTO skills (skill_name, skill_category)
 VALUES
@@ -15,6 +16,10 @@ VALUES
     ('Machine Learning', 'Artificial Intelligence'),
     ('HTML', 'Frontend Development'),
     ('CSS', 'Frontend Development'),
-    ('Communication', 'Soft Skills');
+    ('Communication', 'Soft Skills'),
+    ('Embedded C', 'Core Engineering'),
+    ('AutoCAD', 'Core Engineering'),
+    ('Docker', 'DevOps & Cloud')
+ON CONFLICT (skill_name) DO NOTHING;
 
 SELECT * FROM skills ORDER BY skill_id;

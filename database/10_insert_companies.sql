@@ -1,3 +1,4 @@
+-- 10. Seed Companies (12 recruiting partners across diverse industries)
 
 INSERT INTO companies (
     company_name,
@@ -16,6 +17,11 @@ VALUES
     ('Flipkart', 'E-commerce', 'https://flipkart.com', 'Bengaluru', 'Large'),
     ('Razorpay', 'FinTech', 'https://razorpay.com', 'Bengaluru', 'Large'),
     ('Swiggy', 'Food Technology', 'https://swiggy.com', 'Bengaluru', 'Large'),
-    ('Accenture', 'Consulting', 'https://accenture.com', 'Bengaluru', 'Enterprise');
+    ('Accenture', 'Consulting', 'https://accenture.com', 'Bengaluru', 'Enterprise'),
+    ('Zoho', 'SaaS', 'https://zoho.com', 'Chennai', 'Large'),
+    ('Bosch', 'Automotive & Embedded', 'https://bosch.com', 'Bengaluru', 'Enterprise')
+ON CONFLICT (company_name) DO NOTHING;
 
-SELECT * FROM companies;
+SELECT company_id, company_name, industry, location, company_size
+FROM companies
+ORDER BY company_id;

@@ -39,11 +39,11 @@ SELECT
     d.department_name,
     COALESCE(ds.total_students, 0) AS total_students,
     COALESCE(da.total_applicants, 0) AS total_applicants,
-    COALESCE(do.total_offers, 0) AS total_offers,
-    COALESCE(do.placed_students, 0) AS placed_students,
+    COALESCE(dof.total_offers, 0) AS total_offers,
+    COALESCE(dof.placed_students, 0) AS placed_students,
 
     ROUND(
-        100.0 * COALESCE(do.placed_students, 0)
+        100.0 * COALESCE(dof.placed_students, 0)
         / NULLIF(ds.total_students, 0),
         2
     ) AS placement_percentage
@@ -56,7 +56,7 @@ LEFT JOIN department_students ds
 LEFT JOIN department_applicants da
     ON d.department_id = da.department_id
 
-LEFT JOIN department_offers do
-    ON d.department_id = do.department_id
+LEFT JOIN department_offers dof
+    ON d.department_id = dof.department_id
 
 ORDER BY placement_percentage DESC;
